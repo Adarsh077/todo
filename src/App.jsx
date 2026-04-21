@@ -16,6 +16,7 @@ import Column from "./features/board/Column";
 import AddColumnButton from "./features/board/AddColumnButton";
 import TaskModal from "./features/tasks/TaskModal";
 import ConfirmDeleteModal from "./features/tasks/ConfirmDeleteModal";
+import AddColumnModal from "./features/projects/AddColumnModal";
 
 export default function App() {
   const [data, setData] = useState(() => {
@@ -30,14 +31,17 @@ export default function App() {
   const [activeProject, setActiveProject] = useState("p1");
   const [modal, setModal] = useState(null);
   const [addToCol, setAddToCol] = useState(null);
+  const [showAddColumn, setShowAddColumn] = useState(false);
 
   const {
     renamingTab,
     confirmDelete,
     setConfirmDelete,
     addProjectQuick,
+    duplicateProject,
     renameProject,
     deleteProject,
+    reorderProjects,
     handleSelectProject,
     handleDoubleClickTab,
     handleCloseTab,
@@ -138,14 +142,13 @@ export default function App() {
     setModal(null);
   }, [activeProject]);
 
-  const addColumn = useCallback(() => {
-    const name = prompt("Column name:");
-    if (!name) return;
+  const addColumn = useCallback((name) => {
     const newCol = { id: "c" + mkId(), name, color: "#444" };
     setData((d) => ({
       ...d,
       columns: { ...d.columns, [activeProject]: [...(d.columns[activeProject] || []), newCol] },
     }));
+    setShowAddColumn(false);
   }, [activeProject]);
 
   const handleAddTask = useCallback((colId, title) => {
@@ -157,6 +160,80 @@ export default function App() {
   }, [activeProject]);
 
   const handleEditTask = useCallback((t) => setModal({ type: "task", task: t }), []);
+
+  const handleRenameCol = useCallback((colId, name) => {
+    setData((d) => ({
+      ...d,
+      columns: {
+        ...d.columns,
+        [activeProject]: (d.columns[activeProject] || []).map((c) =>
+          c.id === colId ? { ...c, name } : c
+        ),
+      },
+    }));
+  }, [activeProject]);
+
+  const handleDeleteCol = useCallback((colId) => {
+    setData((d) => ({
+      ...d,
+      columns: {
+        ...d.columns,
+        [activeProject]: (d.columns[activeProject] || []).filter((c) => c.id !== colId),
+      },
+      tasks: {
+        ...d.tasks,
+        [activeProject]: (d.tasks[activeProject] || []).filter((t) => t.col !== colId),
+      },
+    }));
+  }, [activeProject]);
+
+  const handleInlineRenameTask = useCallback((taskId, title) => {
+    setData((d) => ({
+      ...d,
+      tasks: {
+        ...d.tasks,
+        [activeProject]: (d.tasks[activeProject] || []).map((t) =>
+          t.id === taskId ? { ...t, title } : t
+        ),
+      },
+    }));
+  }, [activeProject]);
+
+  const handleMarkDone = useCallback((taskId) => {
+    setData((d) => ({
+      ...d,
+      tasks: {
+        ...d.tasks,
+        [activeProject]: (d.tasks[activeProject] || []).map((t) =>
+          t.id === taskId ? { ...t, done: !t.done } : t
+        ),
+      },
+    }));
+  }, [activeProject]);
+
+  const handleArchiveTask = useCallback((taskId) => {
+    setData((d) => ({
+      ...d,
+      tasks: {
+        ...d.tasks,
+        [activeProject]: (d.tasks[activeProject] || []).map((t) =>
+          t.id === taskId ? { ...t, archived: !t.archived } : t
+        ),
+      },
+    }));
+  }, [activeProject]);
+
+  const handleUpdateTask = useCallback((taskId, fields) => {
+    setData((d) => ({
+      ...d,
+      tasks: {
+        ...d.tasks,
+        [activeProject]: (d.tasks[activeProject] || []).map((t) =>
+          t.id === taskId ? { ...t, ...fields } : t
+        ),
+      },
+    }));
+  }, [activeProject]);
 
   const confirmDeleteProject = data.projects.find((p) => p.id === confirmDelete);
 
@@ -177,13 +254,15 @@ export default function App() {
         onDoubleClick={handleDoubleClickTab}
         onClose={handleCloseTab}
         onAdd={addProjectQuick}
+        onDuplicate={duplicateProject}
         onRename={renameProject}
         onRenameEnd={handleRenameEnd}
+        onReorder={reorderProjects}
       />
 
       <div style={{
         flex: 1, overflowX: "auto", overflowY: "hidden",
-        padding: 20, display: "flex", gap: 14, alignItems: "flex-start",
+        padding: "20px 24px", display: "flex", gap: 12, alignItems: "flex-start",
       }}>
         {cols.map((col) => (
           <Column
@@ -192,9 +271,15 @@ export default function App() {
             tasks={tasks.filter((t) => t.col === col.id)}
             onAddTask={handleAddTask}
             onEdit={handleEditTask}
+            onRenameCol={handleRenameCol}
+            onDeleteCol={handleDeleteCol}
+            onInlineRenameTask={handleInlineRenameTask}
+            onMarkDone={handleMarkDone}
+            onArchive={handleArchiveTask}
+            onUpdateTask={handleUpdateTask}
           />
         ))}
-        <AddColumnButton onClick={addColumn} />
+        <AddColumnButton onClick={() => setShowAddColumn(true)} />
       </div>
 
       {modal?.type === "task" && (
@@ -211,6 +296,12 @@ export default function App() {
           projectName={confirmDeleteProject.name}
           onConfirm={() => { deleteProject(confirmDelete); setConfirmDelete(null); }}
           onClose={() => setConfirmDelete(null)}
+        />
+      )}
+      {showAddColumn && (
+        <AddColumnModal
+          onConfirm={addColumn}
+          onClose={() => setShowAddColumn(false)}
         />
       )}
     </div>

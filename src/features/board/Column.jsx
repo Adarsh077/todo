@@ -1,23 +1,44 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, useCallback } from 'react';
 import { draggable, dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import { combine } from '@atlaskit/pragmatic-drag-and-drop/combine';
 import { attachInstruction, extractInstruction } from '@atlaskit/pragmatic-drag-and-drop-hitbox/list-item';
+import { EllipsisVerticalIcon } from '@heroicons/react/24/outline';
 import TaskCard from './TaskCard';
 import AddTaskButton from './AddTaskButton';
+import ColumnMenu from './ColumnMenu';
 
-const Column = memo(function Column({ col, tasks, onAddTask, onEdit }) {
+const Column = memo(function Column({ col, tasks, onAddTask, onEdit, onRenameCol, onDeleteCol, onInlineRenameTask, onMarkDone, onArchive, onUpdateTask }) {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
-  const inputRef = useRef(null);
+  const [renamingCol, setRenamingCol] = useState(false);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const textareaRef = useRef(null);
+  const renameRef = useRef(null);
   const rootRef = useRef(null);
   const headerRef = useRef(null);
   const bodyRef = useRef(null);
+  const menuBtnRef = useRef(null);
 
   const [dragState, setDragState] = useState('idle');
   const [columnInstruction, setColumnInstruction] = useState(null);
   const [isCardOver, setIsCardOver] = useState(false);
+  const [entering, setEntering] = useState(true);
 
-  useEffect(() => { if (adding) inputRef.current?.focus(); }, [adding]);
+  useEffect(() => {
+    if (adding && textareaRef.current) {
+      textareaRef.current.focus();
+    }
+  }, [adding]);
+
+  useEffect(() => {
+    if (renamingCol) { renameRef.current?.focus(); renameRef.current?.select(); }
+  }, [renamingCol]);
+
+  useEffect(() => {
+    const id = setTimeout(() => setEntering(false), 200);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     const rootEl = rootRef.current;
@@ -48,10 +69,7 @@ const Column = memo(function Column({ col, tasks, onAddTask, onEdit }) {
           ),
         getIsSticky: () => true,
         onDrag: ({ self, source }) => {
-          if (source.data.colId === col.id) {
-            setColumnInstruction(null);
-            return;
-          }
+          if (source.data.colId === col.id) { setColumnInstruction(null); return; }
           setColumnInstruction(extractInstruction(self.data));
         },
         onDragLeave: () => setColumnInstruction(null),
@@ -75,76 +93,94 @@ const Column = memo(function Column({ col, tasks, onAddTask, onEdit }) {
     setDraft('');
     setAdding(false);
   }
-
   function cancel() { setDraft(''); setAdding(false); }
 
-  const showLeftLine = columnInstruction?.operation === 'reorder-before';
+  function commitRename() {
+    const name = renameDraft.trim();
+    if (name) onRenameCol?.(col.id, name);
+    setRenamingCol(false);
+  }
+  function startRename() {
+    setRenameDraft(col.name);
+    setRenamingCol(true);
+    setMenuOpen(false);
+  }
+
+  const handleMenuRename = useCallback(() => startRename(), [col.name]);
+  const handleMenuDelete = useCallback(() => { setMenuOpen(false); onDeleteCol?.(col.id); }, [col.id, onDeleteCol]);
+
+  const showLeftLine  = columnInstruction?.operation === 'reorder-before';
   const showRightLine = columnInstruction?.operation === 'reorder-after';
 
   return (
     <div style={{ position: 'relative', display: 'flex', flexShrink: 0 }}>
-      {showLeftLine && <ColumnDropLine position="left" />}
+      {showLeftLine && <div className="drop-line-vertical" style={{ left: -7 }} />}
       <div
         ref={rootRef}
-        style={{
-          background: 'var(--bg2)',
-          border: '1px solid var(--border)',
-          borderRadius: 6,
-          width: 260,
-          flexShrink: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          maxHeight: 'calc(100vh - 120px)',
-          opacity: dragState === 'dragging' ? 0.4 : 1,
-        }}
+        className={`column-root${dragState === 'dragging' ? ' column-root--dragging' : ''}${entering ? ' column-root--entering' : ''}`}
       >
-        <div
-          ref={headerRef}
-          style={{
-            padding: '12px 14px 10px',
-            borderBottom: '1px solid var(--border)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            flexShrink: 0,
-            cursor: 'grab',
-          }}
-        >
-          <div style={{ width: 8, height: 8, borderRadius: '50%', background: col.color, flexShrink: 0 }} />
-          <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text)', textTransform: 'uppercase', letterSpacing: '0.8px', flex: 1 }}>
-            {col.name}
-          </div>
-          <div style={{ fontSize: 10, color: 'var(--text-dimmer)', background: 'var(--bg3)', padding: '1px 6px', borderRadius: 3 }}>
-            {tasks.length}
-          </div>
+        <div ref={headerRef} className="column-header" onDoubleClick={startRename}>
+          {renamingCol ? (
+            <input
+              ref={renameRef}
+              value={renameDraft}
+              onChange={e => setRenameDraft(e.target.value)}
+              onBlur={commitRename}
+              onKeyDown={e => {
+                if (e.key === 'Enter') commitRename();
+                if (e.key === 'Escape') setRenamingCol(false);
+              }}
+              onClick={e => e.stopPropagation()}
+              className="column-title-input"
+            />
+          ) : (
+            <div className="column-title">{col.name}</div>
+          )}
+          <button
+            ref={menuBtnRef}
+            className="column-menu-btn"
+            onClick={e => { e.stopPropagation(); setMenuOpen(v => !v); }}
+            title="Column options"
+          >
+            <EllipsisVerticalIcon style={{ width: 16, height: 16 }} />
+          </button>
+          {menuOpen && (
+            <ColumnMenu
+              anchorRef={menuBtnRef}
+              onRename={handleMenuRename}
+              onDelete={handleMenuDelete}
+              onClose={() => setMenuOpen(false)}
+            />
+          )}
         </div>
 
         <div
           ref={bodyRef}
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: 10,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            background: isCardOver && tasks.length === 0 ? 'var(--bg3)' : undefined,
-            minHeight: 40,
-          }}
+          className={`column-body${isCardOver && tasks.filter(t => !t.archived).length === 0 ? ' column-body--card-over' : ''}`}
         >
-          {tasks.map(t => (
-            <TaskCard key={t.id} task={t} onEdit={onEdit} />
+          {tasks.filter(t => !t.archived).map(t => (
+            <TaskCard
+              key={t.id}
+              task={t}
+              onEdit={onEdit}
+              onInlineRename={onInlineRenameTask}
+              onMarkDone={onMarkDone}
+              onArchive={onArchive}
+              onUpdate={onUpdateTask}
+            />
           ))}
           {adding && (
-            <div style={{ background: 'var(--bg3)', border: '1px solid var(--accent)', borderRadius: 5, padding: '9px 10px' }}>
+            <div className="inline-add-input">
               <input
-                ref={inputRef}
+                ref={textareaRef}
                 value={draft}
                 onChange={e => setDraft(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') cancel(); }}
+                onKeyDown={e => {
+                  if (e.key === 'Escape') cancel();
+                  if (e.key === 'Enter') { e.preventDefault(); commit(); }
+                }}
                 onBlur={cancel}
                 placeholder="task title..."
-                style={{ width: '100%', background: 'none', border: 'none', outline: 'none', color: 'var(--text)', fontFamily: 'var(--font)', fontSize: 12 }}
               />
             </div>
           )}
@@ -152,26 +188,9 @@ const Column = memo(function Column({ col, tasks, onAddTask, onEdit }) {
 
         {!adding && <AddTaskButton onClick={() => setAdding(true)} />}
       </div>
-      {showRightLine && <ColumnDropLine position="right" />}
+      {showRightLine && <div className="drop-line-vertical" style={{ right: -7 }} />}
     </div>
   );
 });
-
-function ColumnDropLine({ position }) {
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        top: 0,
-        bottom: 0,
-        [position]: -7,
-        width: 2,
-        background: 'var(--accent)',
-        borderRadius: 2,
-        pointerEvents: 'none',
-      }}
-    />
-  );
-}
 
 export default Column;

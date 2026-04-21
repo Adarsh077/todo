@@ -1,30 +1,30 @@
-export const COLORS = ['#5cdb95', '#7c9ef5', '#e5c07b', '#e06c75', '#c678dd', '#56b6c2'];
+export const COLORS = ['#5a9e78', '#8c7ae6', '#c9a84c', '#d94f3d', '#b06cc4', '#4aa8b8'];
 
-export const PRIORITY_COLOR = { high: '#e06c75', med: '#e5c07b', low: '#5cdb95' };
+export const PRIORITY_COLOR = { high: '#d94f3d', med: '#c9a84c', low: '#5a9e78' };
 
 export const INIT_DATA = {
   projects: [
-    { id: 'p1', name: 'website-redesign', color: '#5cdb95' },
-    { id: 'p2', name: 'api-v2', color: '#7c9ef5' },
-    { id: 'p3', name: 'mobile-app', color: '#e5c07b' },
+    { id: 'p1', name: 'website-redesign', color: '#5a9e78' },
+    { id: 'p2', name: 'api-v2', color: '#8c7ae6' },
+    { id: 'p3', name: 'mobile-app', color: '#c9a84c' },
   ],
   columns: {
     p1: [
-      { id: 'c1', name: 'Backlog', color: '#444' },
-      { id: 'c2', name: 'In Progress', color: '#7c9ef5' },
-      { id: 'c3', name: 'Review', color: '#e5c07b' },
-      { id: 'c4', name: 'Done', color: '#5cdb95' },
+      { id: 'c1', name: 'Backlog', color: '#4a4843' },
+      { id: 'c2', name: 'In Progress', color: '#8c7ae6' },
+      { id: 'c3', name: 'Review', color: '#c9a84c' },
+      { id: 'c4', name: 'Done', color: '#5a9e78' },
     ],
     p2: [
-      { id: 'c5', name: 'Todo', color: '#444' },
-      { id: 'c6', name: 'In Progress', color: '#7c9ef5' },
-      { id: 'c7', name: 'Done', color: '#5cdb95' },
+      { id: 'c5', name: 'Todo', color: '#4a4843' },
+      { id: 'c6', name: 'In Progress', color: '#8c7ae6' },
+      { id: 'c7', name: 'Done', color: '#5a9e78' },
     ],
     p3: [
-      { id: 'c8', name: 'Design', color: '#c678dd' },
-      { id: 'c9', name: 'Dev', color: '#7c9ef5' },
-      { id: 'c10', name: 'QA', color: '#e5c07b' },
-      { id: 'c11', name: 'Released', color: '#5cdb95' },
+      { id: 'c8', name: 'Design', color: '#b06cc4' },
+      { id: 'c9', name: 'Dev', color: '#8c7ae6' },
+      { id: 'c10', name: 'QA', color: '#c9a84c' },
+      { id: 'c11', name: 'Released', color: '#5a9e78' },
     ],
   },
   tasks: {

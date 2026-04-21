@@ -1,44 +1,52 @@
 import { useState } from 'react';
+import { XMarkIcon } from '@heroicons/react/24/outline';
 import Field from '../../components/ui/Field';
-import { inputStyle, btnGhost, btnDanger } from '../../styles/shared';
 
 export default function ConfirmDeleteModal({ projectName, onConfirm, onClose }) {
   const [input, setInput] = useState('');
 
   return (
     <div
+      className="modal-backdrop"
       onClick={e => e.target === e.currentTarget && onClose()}
-      style={{
-        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100,
-      }}
     >
-      <div style={{ background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 8, width: 440 }}>
-        <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 13, fontWeight: 500 }}>// delete_project</span>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text-dimmer)', cursor: 'pointer', fontSize: 18, fontFamily: 'var(--font)', lineHeight: 1 }}>×</button>
+      <div className="modal-box">
+        <div className="modal-header">
+          <span className="modal-title">delete project</span>
+          <button className="modal-close" onClick={onClose}><XMarkIcon style={{ width: 16, height: 16 }} /></button>
         </div>
-        <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ color: 'var(--red)', fontSize: 11, lineHeight: 1.6 }}>
-            This will permanently delete <strong style={{ color: 'var(--text)' }}>{projectName}</strong> and all its tasks. This action cannot be undone.
+        <div className="modal-body">
+          <div style={{
+            fontFamily: 'var(--font-serif)',
+            fontStyle: 'italic',
+            fontSize: 13,
+            color: 'var(--text-dim)',
+            lineHeight: 1.7,
+            borderLeft: '3px solid var(--red)',
+            paddingLeft: 14,
+          }}>
+            This will permanently delete{' '}
+            <strong style={{ color: 'var(--text)', fontStyle: 'normal' }}>{projectName}</strong>
+            {' '}and all its tasks. This action cannot be undone.
           </div>
-          <Field label={<>Type <strong style={{ color: 'var(--text)' }}>{projectName}</strong> to confirm</>}>
+          <Field label={<>Type <strong style={{ color: 'var(--text)', fontWeight: 400 }}>{projectName}</strong> to confirm</>}>
             <input
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder={projectName}
               autoFocus
               onKeyDown={e => e.key === 'Enter' && input === projectName && onConfirm()}
-              style={inputStyle}
+              className="input"
             />
           </Field>
         </div>
-        <div style={{ padding: '14px 20px', borderTop: '1px solid var(--border)', display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button onClick={onClose} style={btnGhost}>cancel</button>
+        <div className="modal-footer">
+          <button onClick={onClose} className="btn btn-ghost">cancel</button>
           <button
             disabled={input !== projectName}
             onClick={onConfirm}
-            style={{ ...btnDanger, opacity: input === projectName ? 1 : 0.4, cursor: input === projectName ? 'pointer' : 'not-allowed' }}
+            className="btn btn-danger"
+            style={{ opacity: input === projectName ? 1 : 0.35, cursor: input === projectName ? 'pointer' : 'not-allowed' }}
           >
             delete project
           </button>
